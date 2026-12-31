@@ -74,7 +74,7 @@ function TitleBar() {
     </header>
   )
 }
-const Logo = () => <svg className="logo" viewBox="0 0 24 24" aria-label="GitDock"><rect width="24" height="24" rx="7" fill="#8f6bff" /><path d="M12 4.6v6.2" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/><path d="M6 11.6v2.7a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-2.7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" fill="none"/><circle cx="12" cy="12.2" r="2.3" fill="#15121e" stroke="#fff" strokeWidth="1.8"/></svg>
+const Logo = () => <svg className="logo" viewBox="0 0 24 24" aria-label="Repowharf"><rect width="24" height="24" rx="7" fill="#8f6bff" /><path d="M12 4.6v6.2" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/><path d="M6 11.6v2.7a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-2.7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" fill="none"/><circle cx="12" cy="12.2" r="2.3" fill="#15121e" stroke="#fff" strokeWidth="1.8"/></svg>
 
 function Sidebar({ route }: { route: Route }) {
   const small = useApp((a) => a.settings.sidebarCollapsed), apps = useApp((a) => a.library), downloads = useApp((a) => a.downloads), builds = useApp((a) => a.builds)
@@ -114,7 +114,7 @@ export function useSelfUpdate() {
 function UpdateButton({ small }: { small: boolean }) {
   const { u, text, icon, hot, run } = useSelfUpdate()
   useEffect(() => { if (u.status === 'error' && u.error) toast('bad', u.error) }, [u.status, u.error])
-  return <button type="button" className={`self ${hot ? 'hot' : ''}`} disabled={!run} aria-label={`GitDock: ${text}`} title={small || !hot ? `GitDock: ${text}` : undefined} onClick={run}>
+  return <button type="button" className={`self ${hot ? 'hot' : ''}`} disabled={!run} aria-label={`Repowharf: ${text}`} title={small || !hot ? `Repowharf: ${text}` : undefined} onClick={run}>
     {u.status === 'downloading' && <span className="self-fill" style={{ transform: `scaleX(${u.percent})` }} />}{icon}<span className="nav-label">{text}</span></button>
 }
 

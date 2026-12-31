@@ -3,17 +3,18 @@ import { app, safeStorage } from 'electron'
 import { join } from 'node:path'
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import type { Settings } from '../shared/types'
+import { oldHome } from './names'
 
 const dir = app.getPath('userData')
-/** Finish the move from the old name: index.ts has already brought the encryption key across. */
+/** Finish the move from an old name: index.ts has already brought the encryption key across. */
 function adopt(): void {
-  const old = join(app.getPath('appData'), 'GitHub Hub', 'github-hub.db'), now = join(dir, 'gitdock.db')
-  if (existsSync(now) || !existsSync(old) || process.argv.includes('--self-test') || (!app.isPackaged && process.env.HUB_TEST_DATA)) return
-  for (const end of ['-wal', '']) if (existsSync(old + end)) copyFileSync(old + end, now + end)
+  const now = join(dir, 'repowharf.db'), from = oldHome()
+  if (existsSync(now) || !from || process.argv.includes('--self-test') || (!app.isPackaged && process.env.HUB_TEST_DATA)) return
+  for (const end of ['-wal', '']) if (existsSync(from.db + end)) copyFileSync(from.db + end, now + end)
 }
 mkdirSync(dir, { recursive: true })
 adopt()
-export const db = new DatabaseSync(join(dir, 'gitdock.db'))
+export const db = new DatabaseSync(join(dir, 'repowharf.db'))
 
 db.exec(`
 PRAGMA journal_mode = WAL;
@@ -40,13 +41,13 @@ PRAGMA user_version = 1;
 `)
 db.prepare('DELETE FROM http_cache WHERE fetched_at < ?').run(Date.now() - 14 * 864e5)
 
-// People who used the app under its first name, GitHub Hub, keep the folders their apps are already in.
-const kept = (now: string, before: string) => (existsSync(before) ? before : now)
+// People who used the app as GitHub Hub or GitDock keep the folders their apps are already in.
+const kept = (parent: string, end = '') => join(parent, ['GitHub Hub', 'GitDock'].map((n) => n + end).find((n) => existsSync(join(parent, n))) ?? `Repowharf${end}`)
 const programs = join(process.env.LOCALAPPDATA ?? join(app.getPath('home'), '.local', 'share'), 'Programs')
-const defaultFolder = kept(join(programs, 'GitDock Apps'), join(programs, 'GitHub Hub Apps'))
+const defaultFolder = kept(programs, ' Apps')
 
 const defaults: Settings = {
-  libraryFolders: [defaultFolder], defaultFolder, downloadsFolder: kept(join(app.getPath('downloads'), 'GitDock'), join(app.getPath('downloads'), 'GitHub Hub')),
+  libraryFolders: [defaultFolder], defaultFolder, downloadsFolder: kept(app.getPath('downloads')),
   preferredAsset: 'installer', includePrerelease: false, updateMode: 'notify', updateIntervalHours: 6, concurrency: 2,
   vtAutoCheck: true, notifications: true, sidebarCollapsed: false, githubClientId: ''
 }

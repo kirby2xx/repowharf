@@ -18,12 +18,12 @@ jobs:
       - name: Self-test the packaged app on Windows
         run: |
           export HUB_SELF_TEST_OUT="$(cygpath -w "$RUNNER_TEMP")"
-          code=0; timeout 180 "release/win-unpacked/GitDock.exe" --self-test || code=$?
+          code=0; timeout 180 "release/win-unpacked/Repowharf.exe" --self-test || code=$?
           cat "$RUNNER_TEMP/self-test.txt"; exit $code
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: GitDock
+          name: Repowharf
           path: |
             release/*.exe
             ${{ runner.temp }}/self-test.*
@@ -31,6 +31,6 @@ jobs:
         run: |
           v="v$(node -p "require('./package.json').version")"
           if gh release view "$v" >/dev/null 2>&1; then echo "$v is already published"; exit 0; fi
-          gh release create "$v" release/GitDock-Setup-*.exe release/GitDock-Setup-*.exe.blockmap release/latest.yml \
-            --target "$GITHUB_SHA" --title "GitDock $v" --generate-notes --latest
+          gh release create "$v" release/Repowharf-Setup-*.exe release/Repowharf-Setup-*.exe.blockmap release/latest.yml \
+            --target "$GITHUB_SHA" --title "Repowharf $v" --generate-notes --latest
         env: { GH_TOKEN: '${{ github.token }}' }

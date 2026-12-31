@@ -27,7 +27,7 @@ function set(b: Build, patch: Partial<Build>): void {
 export function restoreBuilds(): void {
   for (const r of db.prepare('SELECT data FROM builds').all() as { data: string }[]) {
     const b = JSON.parse(r.data) as Build
-    if (['fetching', 'running', 'awaiting'].includes(b.status)) { b.status = b.plans.length ? 'cancelled' : 'failed'; b.error = 'GitDock closed before this finished.'; b.step = null }
+    if (['fetching', 'running', 'awaiting'].includes(b.status)) { b.status = b.plans.length ? 'cancelled' : 'failed'; b.error = 'Repowharf closed before this finished.'; b.step = null }
     items.set(b.id, b)
   }
 }
@@ -83,10 +83,10 @@ async function detect(dir: string, name: string): Promise<Draft[]> {
     const info = await Promise.all(projects.slice(0, 60).map(async (f) => ({ f, x: await read(f) })))
     const app = info.find((p) => /<OutputType>\s*WinExe/i.test(p.x)) ?? info.find((p) => /<OutputType>\s*Exe/i.test(p.x))
     if (app && /<Project[^>]*\sSdk=/i.test(app.x))
-      out.push({ type: 'dotnet', label: '.NET', manifest: app.f, need: ['dotnet'], note: null, steps: [step('Build and publish', `dotnet publish "${app.f}" -c Release -o "gitdock-output"`)] })
+      out.push({ type: 'dotnet', label: '.NET', manifest: app.f, need: ['dotnet'], note: null, steps: [step('Build and publish', `dotnet publish "${app.f}" -c Release -o "repowharf-output"`)] })
     else if (sln || app)
-      out.push({ type: 'msbuild', label: '.NET Framework', manifest: sln ?? app!.f, need: ['msbuild'], note: 'This is an older project format. Open GitDock from a Developer Command Prompt if msbuild is not found.', steps: [step('Restore and build', `msbuild "${sln ?? app!.f}" -restore -p:Configuration=Release -m`)] })
-  } else if (sln) out.push({ type: 'msbuild', label: 'Visual Studio C++', manifest: sln, need: ['msbuild'], note: 'Open GitDock from a Developer Command Prompt if msbuild is not found.', steps: [step('Build', `msbuild "${sln}" -restore -p:Configuration=Release -m`)] })
+      out.push({ type: 'msbuild', label: '.NET Framework', manifest: sln ?? app!.f, need: ['msbuild'], note: 'This is an older project format. Open Repowharf from a Developer Command Prompt if msbuild is not found.', steps: [step('Restore and build', `msbuild "${sln ?? app!.f}" -restore -p:Configuration=Release -m`)] })
+  } else if (sln) out.push({ type: 'msbuild', label: 'Visual Studio C++', manifest: sln, need: ['msbuild'], note: 'Open Repowharf from a Developer Command Prompt if msbuild is not found.', steps: [step('Build', `msbuild "${sln}" -restore -p:Configuration=Release -m`)] })
 
   const cargo = find(/(^|\/)Cargo\.toml$/)[0], tauri = find(/(^|\/)tauri\.conf\.json$/, 3)[0]
   if (cargo && !tauri) out.push({ type: 'rust', label: 'Rust', manifest: cargo, need: ['cargo'], note: null, steps: [step('Build', `cargo build --release --manifest-path "${cargo}"`)] })
@@ -110,7 +110,7 @@ async function detect(dir: string, name: string): Promise<Draft[]> {
     const main = find(/(^|\/)main\.go$/, 4).find((f) => dirname(f) === dirname(gomod)) ?? find(/(^|\/)cmd\/[^/]+\/main\.go$/, 4)[0]
     const root = dirname(gomod)
     const target = main ? relative(root, dirname(main)).replace(/\\/g, '/') : ''
-    out.push({ type: 'go', label: 'Go', manifest: gomod, need: ['go'], note: null, steps: [step('Build', `${at(gomod)}go build -o "gitdock-output/" ./${target}`)] })
+    out.push({ type: 'go', label: 'Go', manifest: gomod, need: ['go'], note: null, steps: [step('Build', `${at(gomod)}go build -o "repowharf-output/" ./${target}`)] })
   }
   const cmake = find(/(^|\/)CMakeLists\.txt$/, 1)[0]
   if (cmake) out.push({ type: 'cmake', label: 'CMake', manifest: cmake, need: ['cmake'], note: 'Needs a C or C++ compiler, such as Visual Studio Build Tools. Libraries the project expects may need installing first.', steps: [step('Configure', 'cmake -S . -B build -DCMAKE_BUILD_TYPE=Release'), step('Build', 'cmake --build build --config Release --parallel')] })
@@ -119,13 +119,13 @@ async function detect(dir: string, name: string): Promise<Draft[]> {
   else if (find(/^pom\.xml$/, 1)[0]) out.push({ type: 'maven', label: 'Maven', manifest: 'pom.xml', need: ['java', 'mvn'], note: null, steps: [step('Package', 'mvn package -DskipTests')] })
   const py = find(/^(pyproject\.toml|setup\.py|requirements\.txt)$/, 1)[0]
   if (py) {
-    const pip = isWindows ? '.gitdock-venv\\Scripts\\python -m pip' : '.gitdock-venv/bin/python -m pip'
+    const pip = isWindows ? '.repowharf-venv\\Scripts\\python -m pip' : '.repowharf-venv/bin/python -m pip'
     const spec = find(/\.spec$/, 2)[0]
     out.push({
       type: 'python', label: 'Python', manifest: py, need: ['python'],
       note: spec ? null : 'This installs the project in its own environment. It has no recipe for making a Windows program.',
-      steps: [step('Create environment', 'python -m venv .gitdock-venv'), step('Install', `${pip} install ${py === 'requirements.txt' ? '-r requirements.txt' : '.'}`),
-        ...(spec ? [step('Make program', `${pip} install pyinstaller && ${pip.replace('pip', 'PyInstaller')} "${spec}" --distpath gitdock-output`)] : [])]
+      steps: [step('Create environment', 'python -m venv .repowharf-venv'), step('Install', `${pip} install ${py === 'requirements.txt' ? '-r requirements.txt' : '.'}`),
+        ...(spec ? [step('Make program', `${pip} install pyinstaller && ${pip.replace('pip', 'PyInstaller')} "${spec}" --distpath repowharf-output`)] : [])]
     })
   }
   return out
@@ -145,7 +145,7 @@ export function startBuild(repo: RepoSummary, ref: string): string {
   const id = randomUUID().slice(0, 8)
   const b: Build = {
     id, repo: name, ref, avatarUrl: repo.avatarUrl, description: repo.description, status: 'fetching', plans: [], error: null, artifacts: [], step: null,
-    dir: join(dirname(getSettings().defaultFolder), 'GitDock Builds', id), createdAt: new Date().toISOString()
+    dir: join(dirname(getSettings().defaultFolder), 'Repowharf Builds', id), createdAt: new Date().toISOString()
   }
   items.set(id, b)
   set(b, {})
@@ -246,12 +246,12 @@ async function findArtifacts(dir: string, since: number): Promise<string[]> {
   const found: { p: string; s: number }[] = []
   const all: string[] = []
   await walk(dir, 8, (p, e) => {
-    if (e.isDirectory()) return !/^(node_modules|\.git|\.gitdock-venv|obj|deps|CMakeFiles|incremental)$/i.test(e.name)
+    if (e.isDirectory()) return !/^(node_modules|\.git|\.repowharf-venv|obj|deps|CMakeFiles|incremental)$/i.test(e.name)
     if (/\.(exe|msi)$/i.test(e.name) && !/(build-script|elevate\.exe|unins|cmTC_)/i.test(e.name)) all.push(p)
   })
   for (const p of all) {
     if ((await stat(p)).mtimeMs < since - 2000) continue
-    let s = /[\\/](gitdock-output|dist|release|Release|publish|bundle)[\\/]/.test(p) ? 10 : 0
+    let s = /[\\/](repowharf-output|dist|release|Release|publish|bundle)[\\/]/.test(p) ? 10 : 0
     if (extname(p).toLowerCase() === '.exe') s += 2
     found.push({ p, s: s - p.split(/[\\/]/).length / 10 })
   }
@@ -267,7 +267,7 @@ export async function addToLibrary(id: string, artifact: string): Promise<number
   await mkdir(to, { recursive: true })
   const folder = dirname(from)
   // Published output folders are complete programs. Compiler folders are full of leftovers, so only the program and its DLLs are taken.
-  if (/(gitdock-output|publish|win-unpacked)$/i.test(folder)) await cp(folder, to, { recursive: true })
+  if (/((repowharf|gitdock|hub)-output|publish|win-unpacked)$/i.test(folder)) await cp(folder, to, { recursive: true })
   else for (const f of await readdir(folder)) if (f === basename(from) || /\.dll$/i.test(f)) await cp(join(folder, f), join(to, f))
   return addVersion({
     repo: b.repo, avatarUrl: b.avatarUrl, description: b.description, folder: s.defaultFolder, tag, publishedAt: new Date().toISOString(),

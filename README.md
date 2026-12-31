@@ -1,6 +1,6 @@
-# GitDock
+# Repowharf
 
-**[Download the newest version](https://github.com/kirby2xx/gitdock/releases/latest)**
+**[Download the newest version](https://github.com/kirby2xx/repowharf/releases/latest)**
 
 A launcher and download manager for GitHub projects, for Windows 10 and 11 (64-bit). Not affiliated with GitHub, Inc.
 
@@ -8,7 +8,7 @@ A launcher and download manager for GitHub projects, for Windows 10 and 11 (64-b
 
     npm install
     npm run dev        # run from source
-    npm run dist       # make release/GitDock-Setup-<version>.exe
+    npm run dist       # make release/Repowharf-Setup-<version>.exe
 
 ## Where things are
 
@@ -20,11 +20,11 @@ A launcher and download manager for GitHub projects, for Windows 10 and 11 (64-b
 | `src/main/downloads.ts` | Queue, pause and resume, speed, SHA-256 check |
 | `src/main/library.ts` | Installing, versions, opening, uninstalling |
 | `src/main/builds.ts` | Build assistant |
-| `src/main/self.ts` | Updating GitDock itself |
+| `src/main/self.ts` | Updating Repowharf itself |
 | `src/main/bus.ts` | `ask()`, which every launch, installer, uninstaller and build waits for |
 | `src/renderer/src` | The React interface |
 
-App data is in `%APPDATA%\GitDock\gitdock.db`. Tokens and keys in it are encrypted with Windows DPAPI.
+App data is in `%APPDATA%\Repowharf\repowharf.db`. Tokens and keys in it are encrypted with Windows DPAPI.
 
 ## Release a new version
 

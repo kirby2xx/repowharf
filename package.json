@@ -1,7 +1,7 @@
 {
-  "name": "gitdock",
-  "productName": "GitDock",
-  "version": "1.1.0",
+  "name": "repowharf",
+  "productName": "Repowharf",
+  "version": "1.2.0",
   "description": "A launcher and download manager for GitHub projects",
   "author": "kirby2xx",
   "license": "UNLICENSED",
@@ -43,7 +43,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kirby2xx/gitdock.git"
+    "url": "git+https://github.com/kirby2xx/repowharf.git"
   },
   "overrides": {
     "electron-updater": {

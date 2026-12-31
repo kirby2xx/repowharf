@@ -5,7 +5,7 @@ import { emit, message, UserError } from './bus'
 import { listBuilds } from './builds'
 import type { SelfUpdate } from '../shared/types'
 
-/* Updates GitDock itself from the releases of its own repository. Nothing downloads or installs without a click. */
+/* Updates Repowharf itself from the releases of its own repository. Nothing downloads or installs without a click. */
 const { autoUpdater } = updaterModule
 const enabled = app.isPackaged || !!process.env.HUB_TEST_UPDATES
 autoUpdater.autoDownload = false
@@ -37,7 +37,7 @@ export async function checkSelf(quiet = false): Promise<void> {
     if (!r?.isUpdateAvailable) return set({ status: 'none', version: null })
     set({ status: 'available', version: r.updateInfo.version })
     if (quiet && before !== state.version && getSettings().notifications && Notification.isSupported())
-      new Notification({ title: `GitDock ${state.version} is out`, body: 'Press Update in the sidebar to get it.' }).show()
+      new Notification({ title: `Repowharf ${state.version} is out`, body: 'Press Update in the sidebar to get it.' }).show()
   } catch (e) { set(quiet ? { status: 'idle' } : { status: 'error', error: explain(e) }) }
 }
 

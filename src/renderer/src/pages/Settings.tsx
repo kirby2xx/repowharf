@@ -32,7 +32,7 @@ export function Settings() {
         <Row title="Show Windows notifications"><Toggle label="Show Windows notifications" on={s.notifications} onChange={(v) => set({ notifications: v })} /></Row>
       </div></section>
       <VirusTotal />
-      <section className="panel"><h2>About GitDock</h2><div className="rows"><Row title={`Version ${version}`} note={self.u.status === 'error' ? self.u.error : self.u.status === 'none' ? 'You have the newest version.' : 'Updates come from GitDock’s own releases. Your library and settings stay.'}>
+      <section className="panel"><h2>About Repowharf</h2><div className="rows"><Row title={`Version ${version}`} note={self.u.status === 'error' ? self.u.error : self.u.status === 'none' ? 'You have the newest version.' : 'Updates come from Repowharf’s own releases. Your library and settings stay.'}>
         <Button kind={self.hot ? 'primary' : 'plain'} icon={self.icon} disabled={!self.run} onClick={self.run}>{self.text}</Button></Row></div></section>
       <p className="muted">Not made by or connected with GitHub, Inc.{rate && ` ${rate.remaining.toLocaleString()} of ${rate.limit.toLocaleString()} GitHub requests left this hour.`}</p>
     </div>

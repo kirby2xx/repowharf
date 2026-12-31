@@ -1,8 +1,8 @@
 # Where the installed app looks for updates
-publish: { provider: github, owner: kirby2xx, repo: gitdock, releaseType: release }
-# Kept from the first name so the installer replaces GitHub Hub instead of sitting beside it
+publish: { provider: github, owner: kirby2xx, repo: repowharf, releaseType: release }
+# Kept from the first name so the installer replaces GitHub Hub and GitDock instead of sitting beside them
 appId: app.githubhub.desktop
-productName: GitDock
+productName: Repowharf
 copyright: Not affiliated with GitHub, Inc.
 directories: { output: release, buildResources: build }
 files: [out/**, build/icon.png, package.json, '!**/*.map']
@@ -17,9 +17,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: GitDock
+  shortcutName: Repowharf
   deleteAppDataOnUninstall: false
-  artifactName: GitDock-Setup-${version}.${ext}
+  artifactName: Repowharf-Setup-${version}.${ext}
 electronFuses:
   runAsNode: false
   enableNodeOptionsEnvironmentVariable: false

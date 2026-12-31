@@ -20,7 +20,7 @@ export function Builds({ id }: { id?: string }) {
   return (
     <div className="page">
       <h1>Build assistant</h1>
-      <p className="lead">Turn a repository’s source code into a program on this PC. GitDock works out the commands, shows them to you, and runs them only when you approve.</p>
+      <p className="lead">Turn a repository’s source code into a program on this PC. Repowharf works out the commands, shows them to you, and runs them only when you approve.</p>
       <form className="build-form" onSubmit={(e) => { e.preventDefault(); void start() }}>
         <input placeholder="owner/name or GitHub address" aria-label="Repository" value={text} onChange={(e) => setText(e.target.value)} />
         <input placeholder="Branch or tag (optional)" aria-label="Branch or tag" value={ref} onChange={(e) => setRef(e.target.value)} />

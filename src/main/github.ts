@@ -8,7 +8,7 @@ import type {
 
 /* The override exists for the automated tests and is ignored in the packaged app. */
 export const API = (!app.isPackaged && process.env.HUB_TEST_API) || 'https://api.github.com'
-const UA = `GitDock/${app.getVersion()}`
+const UA = `Repowharf/${app.getVersion()}`
 const MIN = 60_000
 
 export let rate: RateLimit | null = null

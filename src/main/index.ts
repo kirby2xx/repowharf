@@ -4,15 +4,16 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { oldHome } from './names'
 import type { Api, AppState, Result, Settings } from '../shared/types'
 
 if (!app.isPackaged && process.env.HUB_TEST_DATA) app.setPath('userData', process.env.HUB_TEST_DATA)
 const testing = process.argv.includes('--self-test')
-if (testing) app.setPath('userData', mkdtempSync(join(tmpdir(), 'gitdock-test-')))
+if (testing) app.setPath('userData', mkdtempSync(join(tmpdir(), 'repowharf-test-')))
 else if (process.platform === 'win32') {
   // Chromium keeps the key for saved sign-ins in "Local State" and reads it before the app is ready, so it has to come across first.
-  const now = join(app.getPath('userData'), 'Local State'), old = join(app.getPath('appData'), 'GitHub Hub', 'Local State')
-  if (!existsSync(join(app.getPath('userData'), 'gitdock.db')) && existsSync(old)) { mkdirSync(app.getPath('userData'), { recursive: true }); copyFileSync(old, now) }
+  const home = app.getPath('userData'), key = join(oldHome()?.dir ?? '', 'Local State')
+  if (!existsSync(join(home, 'repowharf.db')) && oldHome() && existsSync(key)) { mkdirSync(home, { recursive: true }); copyFileSync(key, join(home, 'Local State')) }
 }
 if (!app.requestSingleInstanceLock()) app.quit()
 else void app.whenReady().then(main)
@@ -87,7 +88,7 @@ async function main(): Promise<void> {
   let win: BrowserWindow | null = null
   const icon = join(import.meta.dirname, '../../build/icon.png')
   win = new BrowserWindow({
-    width: 1320, height: 860, minWidth: 940, minHeight: 620, show: false, backgroundColor: '#15121e', title: 'GitDock',
+    width: 1320, height: 860, minWidth: 940, minHeight: 620, show: false, backgroundColor: '#15121e', title: 'Repowharf',
     ...(existsSync(icon) ? { icon } : {}),
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#15121e', symbolColor: '#b9b0d0', height: 40 },
     webPreferences: { preload: join(import.meta.dirname, '../preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }

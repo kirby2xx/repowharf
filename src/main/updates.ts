@@ -49,7 +49,7 @@ export async function check(id?: number): Promise<number> {
       // Installers are never started unattended: they wait, downloaded, for a click.
       if (mode === 'download' || mode === 'install') await startUpdate(now, mode === 'download' || now.kind === 'installer').catch(() => {})
       if (s.notifications && Notification.isSupported())
-        new Notification({ title: `${now.name} ${now.latestTag} is out`, body: mode === 'notify' ? 'Open GitDock to update.' : 'GitDock is downloading it.' }).show()
+        new Notification({ title: `${now.name} ${now.latestTag} is out`, body: mode === 'notify' ? 'Open Repowharf to update.' : 'Repowharf is downloading it.' }).show()
     }
   } finally { checking = false; pushLibrary() }
   if (failure) { if (id || !found) throw failure; emit('toast', { tone: 'bad', text: message(failure) }) }

@@ -17,7 +17,7 @@ export function act<K extends keyof Api>(channel: K, ...args: Parameters<Api[K]>
 
 export type Route =
   | { page: 'discover'; q?: string; topic?: string } | { page: 'repo'; repo: string; summary?: RepoSummary; tab?: string }
-  | { page: 'library'; app?: number } | { page: 'downloads' } | { page: 'build'; id?: string } | { page: 'settings' }
+  | { page: 'library'; app?: number } | { page: 'developer' } | { page: 'downloads' } | { page: 'build'; id?: string } | { page: 'settings' }
 export interface Toast { id: number; tone: 'info' | 'good' | 'bad'; text: string; appId?: number }
 interface Ui { app: AppState | null; history: Route[]; at: number; toasts: Toast[]; speeds: number[] }
 

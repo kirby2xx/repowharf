@@ -184,6 +184,11 @@ export async function mine(kind: 'starred' | 'owned'): Promise<RepoSummary[]> {
   const path = kind === 'starred' ? '/user/starred?per_page=60' : '/user/repos?per_page=60&sort=pushed&affiliation=owner'
   return (await get<any[]>(path, 2 * MIN)).map(toRepo)
 }
+/** Someone's own repositories, without forks. `asOwner` uses the signed-in account, which also returns private ones. */
+export async function ownedBy(login: string, asOwner: boolean): Promise<RepoSummary[]> {
+  const path = asOwner ? '/user/repos?per_page=100&sort=pushed&affiliation=owner' : `/users/${encodeURIComponent(login)}/repos?per_page=100&sort=pushed&type=owner`
+  return (await get<any[]>(path, 10 * MIN)).filter((r) => !r.fork).map(toRepo)
+}
 export async function isStarred(name: string): Promise<boolean> {
   if (!getSecret('github')) return false
   const r = await call(`/user/starred/${checkRepo(name)}`, { headers: headers() })

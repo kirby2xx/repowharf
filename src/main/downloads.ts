@@ -8,6 +8,7 @@ import { ask, emit, message, UserError } from './bus'
 import { checkRepo, headers } from './github'
 import { hashInto, markFromWeb, segment } from './files'
 import { appFolder, install, vtFact } from './library'
+import { isSelf } from '../shared/config'
 import * as vt from './virustotal'
 import type { Download, StartDownload } from '../shared/types'
 
@@ -41,6 +42,7 @@ export function restoreDownloads(): void {
 export function start(req: StartDownload): string {
   const s = getSettings(), repo = checkRepo(req.repo.fullName), url = new URL(req.asset.url)
   if (url.protocol !== 'https:' || url.hostname !== 'github.com') throw new UserError('Only files hosted by GitHub releases can be downloaded.')
+  if (isSelf(repo) && req.action === 'install') throw new UserError('You’re already using Repowharf. Update it with the button at the bottom of the sidebar.')
   const folder = req.folder ?? s.defaultFolder
   if (!s.libraryFolders.includes(folder)) throw new UserError('Add that folder in Settings first.')
   const same = [...items.values()].find((d) => d.repo === repo && d.tag === req.tag && d.assetName === req.asset.name && ['queued', 'downloading', 'paused', 'verifying', 'scanning', 'installing'].includes(d.status))

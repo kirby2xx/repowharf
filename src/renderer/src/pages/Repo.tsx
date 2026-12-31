@@ -6,6 +6,7 @@ import type { Release, RepoSummary, TreeEntry } from '../../../shared/types'
 import { act, ago, api, bytes, compact, day, go, left, toast, useApp, useLoad } from '../store'
 import { Bar, Button, Cover, Problem, Select, Tabs } from '../ui/bits'
 import { Html, Markdown, render } from '../ui/Markdown'
+import { isSelf } from '../../../shared/config'
 import { InstallDialog, startInstall } from '../ui/Install'
 
 type Tab = 'overview' | 'releases' | 'code'
@@ -59,6 +60,7 @@ function InstallBox({ r, releases, failed, onOptions, onAll }: { r: RepoSummary;
   const best = releases?.find((x) => x.recommendedId && (pre || !x.prerelease)) ?? releases?.find((x) => x.recommendedId)
   const asset = best?.assets.find((a) => a.id === best.recommendedId)
   const active = app?.versions.find((v) => v.id === app.activeVersion)
+  if (isSelf(r.fullName)) return <div className="box"><strong>You’re using it now</strong><p className="muted">Update Repowharf with the button at the bottom of the sidebar.</p></div>
   if (dl) return (
     <div className="box"><strong>{dl.status === 'downloading' ? 'Downloading' : dl.status === 'queued' ? 'Waiting' : dl.status === 'installing' ? 'Installing' : 'Checking the file'}</strong>
       <Bar v={dl.total ? dl.received / dl.total : 0} busy={dl.status !== 'downloading' && dl.status !== 'queued'} />

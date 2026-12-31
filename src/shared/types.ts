@@ -46,6 +46,8 @@ export interface StartDownload {
   folder?: string; action: 'install' | 'save'; exeMode: ExeMode; hold?: boolean
 }
 
+/** A copy of an app that is on this PC but was not installed by Repowharf. */
+export interface InstalledCopy { exe: string; version: string | null }
 export type AppKind = 'portable' | 'installer'
 export interface AppVersion {
   id: number; tag: string; publishedAt: string; assetName: string; dir: string; exe: string | null
@@ -108,6 +110,9 @@ export interface Api {
   'gh:file': (repo: string, ref: string, path: string) => FileContent
   'gh:windowsReady': (repos: string[]) => Record<string, boolean>
   'gh:mine': (kind: 'starred' | 'owned') => RepoSummary[]
+  'dev:apps': () => RepoSummary[]
+  'dev:installed': (repos: string[]) => Record<string, InstalledCopy>
+  'dev:open': (repo: string) => void
   'gh:isStarred': (repo: string) => boolean
   'gh:setStarred': (repo: string, on: boolean) => void
   'auth:token': (token: string) => Account

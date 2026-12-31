@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, ArrowUpCircle, Check, Compass, Download, Hammer, LayoutGrid, PanelLeft, RefreshCw, Search, Settings as Cog, ShieldQuestion, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpCircle, Check, Compass, Download, Hammer, LayoutGrid, PanelLeft, RefreshCw, Rocket, Search, Settings as Cog, ShieldQuestion, X } from 'lucide-react'
 import { act, back, bytes, dismiss, forward, go, left, toast, useApp, useRoute, useUi, type Route } from './store'
 import { Avatar, Bar, Button, Modal } from './ui/bits'
+import { DEVELOPER } from '../../shared/config'
+import { Developer } from './pages/Developer'
 import { Discover } from './pages/Discover'
 import { Repo } from './pages/Repo'
 import { AppPage, Library } from './pages/Library'
@@ -11,7 +13,7 @@ import { Builds } from './pages/Build'
 import { Settings } from './pages/Settings'
 
 const NAV = [
-  { page: 'discover', label: 'Discover', icon: Compass }, { page: 'library', label: 'Library', icon: LayoutGrid }, { page: 'downloads', label: 'Downloads', icon: Download },
+  { page: 'discover', label: 'Discover', icon: Compass }, { page: 'library', label: 'Library', icon: LayoutGrid }, { page: 'developer', label: `By ${DEVELOPER}`, icon: Rocket }, { page: 'downloads', label: 'Downloads', icon: Download },
   { page: 'build', label: 'Build', icon: Hammer }, { page: 'settings', label: 'Settings', icon: Cog }
 ] as const
 
@@ -43,6 +45,7 @@ function View({ route: r }: { route: Route }) {
     case 'discover': return <Discover q={r.q} topic={r.topic} />
     case 'repo': return <Repo key={`${r.repo}${r.tab ?? ''}`} repo={r.repo} summary={r.summary} tab={r.tab} />
     case 'library': return r.app ? <AppPage id={r.app} /> : <Library />
+    case 'developer': return <Developer />
     case 'downloads': return <Downloads />
     case 'build': return <Builds id={r.id} />
     case 'settings': return <Settings />

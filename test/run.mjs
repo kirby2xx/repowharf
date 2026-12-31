@@ -94,6 +94,12 @@ await step('deleting the version in use switches to the other one', async () => 
   await w.locator('.apps button').first().click(); await w.getByRole('button', { name: `Delete ${cur.tag}` }).click(); await w.locator('.ask').waitFor(); await w.locator('.modal').getByRole('button', { name: 'Delete' }).click()
   await w.getByRole('button', { name: 'Delete for good' }).click() // /dev/shm has no Recycle Bin
   await until(async () => (await st()).library[0].versions.length === 1); assert.equal((await st()).library[0].activeVersion, rest.id); assert.equal(existsSync(cur.dir), false); assert.ok(existsSync(rest.dir)); await shot('versions-after') })
+await step('developer tab lists the right projects and buttons', async () => {
+  await nav('By kirby2xx'); await w.locator('.grid.dev .card-name').nth(3).waitFor(); await w.waitForTimeout(1500); await shot('developer')
+  const cards = await w.locator('.grid.dev .card').allInnerTexts(); assert.equal(cards.length, 4, cards.join()); const c = (n) => cards.find((x) => x.includes(n))
+  assert.match(c('Repowharf'), /using it now/); assert.doesNotMatch(c('Repowharf'), /Install/); assert.match(c('Tandem'), /One home screen[\s\S]*Install/); assert.match(c('Slipway'), /No Windows download yet/); assert.doesNotMatch(c('Slipway'), /Install/); assert.match(c('Vault Player'), /v1\.18\.0[\s\S]*Install/)
+  const repo = (await invoke('dev:apps')).data.find((x) => x.name === 'repowharf'), rel = (await invoke('gh:releases', repo.fullName)).data[0]
+  const r = await invoke('dl:start', { repo, tag: rel.tag, publishedAt: rel.publishedAt, asset: rel.assets[0], action: 'install', exeMode: 'auto' }); assert.equal(r.ok, false); assert.match(r.error, /already using/) })
 await step('sign-in, stars and the Windows filter', async () => {
   await nav('Settings'); await w.getByLabel('Access token').fill('ghp_wrongwrongwrongwrong1234'); await w.locator('form').getByRole('button', { name: 'Sign in' }).click(); await w.getByRole('alert').waitFor(); assert.match(await w.getByRole('alert').innerText(), /did not accept/)
   await w.getByLabel('Access token').fill('ghp_testtesttesttesttest1234'); await w.locator('form').getByRole('button', { name: 'Sign in' }).click(); await w.getByText('Test Person').waitFor()

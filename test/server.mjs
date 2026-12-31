@@ -25,6 +25,13 @@ export const server = http.createServer(async (req, res) => {
     if (p === '/user') return req.headers.authorization === 'Bearer ghp_testtesttesttesttest1234' ? json({ login: 'tester', name: 'Test Person', avatar_url: '' }) : json({ message: 'Bad credentials' }, 401)
     if (p.startsWith('/user/starred')) return p === '/user/starred' ? json([tiny]) : (res.writeHead(req.method === 'GET' ? 404 : 204), res.end())
     if (p === '/graphql') { let b = ''; for await (const c of req) b += c; const q = JSON.parse(b).query; return json({ data: Object.fromEntries([...q.matchAll(/(r\d+): repository\(owner: "([^"]+)"/g)].map((m) => [m[1], { latestRelease: { releaseAssets: { nodes: [{ name: m[2] === 'rustdesk' ? 'rustdesk-1.4-x86_64.exe' : 'a.dmg' }] } } }])) }) }
+    if (p === '/users/kirby2xx/repos' || p === '/user/repos') {
+      const r = (name, x = {}) => ({ ...tiny, id: name.length + 500, name, full_name: `kirby2xx/${name}`, owner: { login: 'kirby2xx', avatar_url: '' }, html_url: `https://github.com/kirby2xx/${name}`, description: null, ...x })
+      return json([r('repowharf'), r('Tandem'), r('slipway'), r('vault-player', { description: 'Vault Player updates' }), r('a-fork', { fork: true }), ...(p === '/user/repos' ? [r('TouchLink', { private: true })] : [])])
+    }
+    const own = /^\/repos\/kirby2xx\/([\w-]+)\/(readme|releases)$/.exec(p)
+    if (own && own[2] === 'readme') { const x = await fetch(`https://raw.githubusercontent.com/kirby2xx/${own[1]}/main/README.md`); return json({ path: 'README.md', content: Buffer.from(await x.text()).toString('base64') }) }
+    if (own) return json(own[1] === 'vault-player' ? [{ ...release('16.1.0'), tag_name: 'v1.18.0', name: 'Vault Player 1.18.0', assets: [asset('1', 'Vault-Player-Setup-1.18.0.exe')] }] : own[1] === 'Tandem' ? [{ ...release('16.1.0'), tag_name: 'Tandem', assets: [asset('1', 'Tandem.Setup.exe')] }] : own[1] === 'repowharf' ? [{ ...release('17.0.0'), tag_name: 'v1.2.0', assets: [asset('1', 'Repowharf-Setup-1.2.0.exe')] }] : [])
     if (p === '/repos/test-owner/hello-build') return json(tiny)
     if (p.startsWith('/repos/test-owner/hello-build/zipball/')) return res.end(readFileSync(join(import.meta.dirname, 'hello.zip')))
     if (p.startsWith('/repos/test-owner/limited')) { res.writeHead(403, { 'x-ratelimit-limit': 60, 'x-ratelimit-remaining': 0, 'x-ratelimit-reset': Math.floor(Date.now() / 1000) + 600 }); return res.end('{"message":"API rate limit exceeded"}') }

@@ -19,8 +19,8 @@ if (!app.requestSingleInstanceLock()) app.quit()
 else void app.whenReady().then(main)
 
 async function main(): Promise<void> {
-  const [{ db: _db, getSettings, setSettings, getSecret, setSecret }, bus, gh, auth, dl, lib, upd, builds, self] = await Promise.all([
-    import('./db'), import('./bus'), import('./github'), import('./auth'), import('./downloads'), import('./library'), import('./updates'), import('./builds'), import('./self')])
+  const [{ db: _db, getSettings, setSettings, getSecret, setSecret }, bus, gh, auth, dl, lib, upd, builds, self, dev] = await Promise.all([
+    import('./db'), import('./bus'), import('./github'), import('./auth'), import('./downloads'), import('./library'), import('./updates'), import('./builds'), import('./self'), import('./developer')])
   app.setAppUserModelId('app.githubhub.desktop')
   auth.restore(); dl.restoreDownloads(); builds.restoreBuilds()
 
@@ -39,6 +39,7 @@ async function main(): Promise<void> {
     'self:check': () => self.checkSelf(), 'self:download': self.downloadSelf, 'self:install': self.installSelf,
     'gh:search': gh.search, 'gh:repo': gh.repo, 'gh:releases': (r) => gh.releases(r), 'gh:readme': gh.readme, 'gh:refs': gh.refs,
     'gh:tree': gh.tree, 'gh:file': gh.file, 'gh:windowsReady': gh.windowsReady, 'gh:mine': gh.mine, 'gh:isStarred': gh.isStarred, 'gh:setStarred': gh.setStarred,
+    'dev:apps': dev.developerApps, 'dev:installed': dev.installedCopies, 'dev:open': dev.openInstalled,
     'auth:token': auth.signInWithToken, 'auth:cli': auth.signInWithCli, 'auth:deviceStart': auth.startDevice, 'auth:deviceCancel': auth.cancelDevice, 'auth:signOut': auth.signOut,
     'dl:start': dl.start, 'dl:pause': dl.pause, 'dl:resume': dl.resume, 'dl:remove': dl.remove, 'dl:reveal': dl.revealDownload,
     'dl:install': dl.installNow, 'dl:vtUpload': dl.vtUpload, 'dl:clearFinished': dl.clearFinished,

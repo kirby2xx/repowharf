@@ -10,6 +10,7 @@ export async function checkAll(id?: number) {
   if (n !== undefined) toast(n ? 'good' : 'info', n ? `${n} ${n === 1 ? 'update' : 'updates'} found.` : 'Everything is up to date.')
 }
 export function LaunchButton({ a, big }: { a: LibraryApp; big?: boolean }) {
+  if (a.missing && !a.running) return <Button size={big ? 'big' : undefined} icon={<RefreshCw />} title="Its files were removed outside Repowharf" onClick={() => go({ page: 'repo', repo: a.repo })}>Install again</Button>
   return a.running ? <Button size={big ? 'big' : undefined} icon={<Square />} onClick={() => act('lib:stop', a.id)}>Close app</Button>
     : <Button kind="primary" size={big ? 'big' : undefined} icon={<Play />} disabled={a.moving} onClick={() => act('lib:launch', a.id)}>Open</Button>
 }
@@ -54,7 +55,7 @@ export function Library() {
         return (
           <article key={a.id} className="card app">
             <button type="button" className="card-open" aria-label={a.name} onClick={() => go({ page: 'library', app: a.id })}><Cover repo={a.repo} avatar={a.avatarUrl} /></button>
-            <div className="card-text"><span className="card-tools"><MoveButton a={a} /><DeleteButton a={a} /></span><span className="card-name">{a.name}</span><span className="card-owner">{v?.tag ?? 'Not installed'}</span>
+            <div className="card-text"><span className="card-tools"><MoveButton a={a} /><DeleteButton a={a} /></span><span className="card-name">{a.name}</span><span className="card-owner">{a.missing ? 'Not on this PC any more' : v?.tag ?? 'Not installed'}</span>
               <div className="row"><LaunchButton a={a} />{a.updateAvailable && <Button icon={<ArrowUpCircle />} className="update" onClick={() => act('lib:update', a.id)}>Update</Button>}</div></div>
           </article>
         )

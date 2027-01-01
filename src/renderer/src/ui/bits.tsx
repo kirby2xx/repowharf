@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode 
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown, LoaderCircle, Star, X } from 'lucide-react'
 import type { RepoSummary } from '../../../shared/types'
-import { ago, compact, go, type ApiError } from '../store'
+import { ago, compact, go, useApp, useInstalled, type ApiError } from '../store'
 
 export function Button({ kind = 'plain', size, icon, children, busy, className = '', ...p }:
   ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'primary' | 'plain' | 'quiet' | 'danger'; size?: 'big' | 'small'; icon?: ReactNode; busy?: boolean }) {
@@ -40,7 +40,13 @@ export function Avatar({ src, name }: { src: string; name: string }) {
     : <img className="avatar" src={src} alt="" loading="lazy" onError={() => setBad(true)} />
 }
 
-export function RepoCard({ r, windows }: { r: RepoSummary; windows?: boolean }) {
+/** Repository cards that also show which of them are already on this PC. */
+export function Cards({ items, ready, children }: { items: RepoSummary[]; ready?: Record<string, boolean>; children?: ReactNode }) {
+  const library = useApp((a) => a.library), here = useInstalled(items)
+  return <>{items.map((r) => <RepoCard key={r.id} r={r} windows={ready?.[r.fullName]}
+    installed={!!here[r.fullName]?.sure || library.some((a) => !a.missing && a.repo.toLowerCase() === r.fullName.toLowerCase())} />)}{children}</>
+}
+function RepoCard({ r, windows, installed }: { r: RepoSummary; windows?: boolean; installed: boolean }) {
   return (
     <button type="button" className="card" onClick={() => go({ page: 'repo', repo: r.fullName, summary: r })}>
       <Cover repo={r.fullName} avatar={r.avatarUrl} />
@@ -51,7 +57,7 @@ export function RepoCard({ r, windows }: { r: RepoSummary; windows?: boolean }) 
         <span className="card-meta">
           <span><Star />{compact(r.stars)}</span>
           {r.language && <span>{r.language}</span>}
-          {windows ? <span className="good">Windows download</span> : <span title="Last change">{ago(r.pushedAt)}</span>}
+          {installed ? <span className="good">Installed</span> : windows ? <span className="good">Windows download</span> : <span title="Last change">{ago(r.pushedAt)}</span>}
         </span>
       </span>
     </button>

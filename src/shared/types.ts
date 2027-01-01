@@ -1,3 +1,5 @@
+import type { Wanted } from './installed'
+
 export interface RepoSummary {
   id: number; fullName: string; owner: string; name: string; description: string
   stars: number; forks: number; openIssues: number; language: string | null; topics: string[]
@@ -47,7 +49,11 @@ export interface StartDownload {
 }
 
 /** A copy of an app that is on this PC but was not installed by Repowharf. */
-export interface InstalledCopy { exe: string; version: string | null }
+export interface InstalledCopy {
+  name: string; exe: string | null; version: string | null
+  /** False when only the name matches, so it could be a different app. */
+  sure: boolean
+}
 export type AppKind = 'portable' | 'installer'
 export interface AppVersion {
   id: number; tag: string; publishedAt: string; assetName: string; dir: string; exe: string | null
@@ -58,7 +64,7 @@ export interface LibraryApp {
   id: number; repo: string; name: string; avatarUrl: string; description: string; kind: AppKind
   folder: string; activeVersion: number | null; addedAt: string; lastLaunched: string | null; runSeconds: number
   latestTag: string | null; latestPublishedAt: string | null; checkedAt: string | null
-  updatePolicy: UpdatePolicy; updateAvailable: boolean; running: boolean; moving: boolean; versions: AppVersion[]
+  updatePolicy: UpdatePolicy; updateAvailable: boolean; running: boolean; moving: boolean; missing: boolean; versions: AppVersion[]
 }
 
 export interface ToolCheck { name: string; command: string; version: string | null; url: string }
@@ -111,8 +117,8 @@ export interface Api {
   'gh:windowsReady': (repos: string[]) => Record<string, boolean>
   'gh:mine': (kind: 'starred' | 'owned') => RepoSummary[]
   'dev:apps': () => RepoSummary[]
-  'dev:installed': (repos: string[]) => Record<string, InstalledCopy>
-  'dev:open': (repo: string) => void
+  'pc:installed': (repos: Wanted[]) => Record<string, InstalledCopy>
+  'pc:open': (repo: Wanted) => void
   'gh:isStarred': (repo: string) => boolean
   'gh:setStarred': (repo: string, on: boolean) => void
   'auth:token': (token: string) => Account

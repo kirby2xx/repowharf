@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Star } from 'lucide-react'
 import type { RepoSummary, SearchQuery } from '../../../shared/types'
 import { api, compact, go, useApp, useLoad, type ApiError } from '../store'
-import { Button, CardSkeletons, Cover, Problem, RepoCard, Select, Toggle } from '../ui/bits'
+import { Button, CardSkeletons, Cover, Cards, Problem, Select, Toggle } from '../ui/bits'
 
 const TOPICS = [
   { label: 'Emulators', topic: 'emulator' }, { label: 'Game launchers', topic: 'game-launcher' }, { label: 'Game mods', topic: 'modding' },
@@ -58,11 +58,11 @@ function Featured() {
 }
 function Mine() {
   const { data } = useLoad('starred', () => api('gh:mine', 'starred'))
-  return data?.length ? <section><h2>Your stars</h2><div className="grid">{data.slice(0, 8).map((r) => <RepoCard key={r.id} r={r} />)}</div></section> : null
+  return data?.length ? <section><h2>Your stars</h2><div className="grid"><Cards items={data.slice(0, 8)} /></div></section> : null
 }
 function Shelf({ title, q, n }: { title: string; q: SearchQuery; n: number }) {
   const { data, error, loading, retry } = useLoad(title, () => api('gh:search', q))
-  return <section><h2>{title}</h2>{error ? <Problem error={error} retry={retry} /> : <div className="grid">{loading ? <CardSkeletons n={4} /> : data!.items.slice(0, n).map((r) => <RepoCard key={r.id} r={r} />)}</div>}</section>
+  return <section><h2>{title}</h2>{error ? <Problem error={error} retry={retry} /> : <div className="grid">{loading ? <CardSkeletons n={4} /> : <Cards items={data!.items.slice(0, n)} />}</div>}</section>
 }
 
 function Results({ q, topic }: { q: string; topic: string }) {
@@ -104,7 +104,7 @@ function Results({ q, topic }: { q: string; topic: string }) {
       </div>
       {error ? <Problem error={error} retry={() => setTurn((t) => t + 1)} /> : (
         <>
-          <div className="grid">{shown.map((r) => <RepoCard key={r.id} r={r} windows={ready[r.fullName]} />)}{busy && <CardSkeletons n={8} />}</div>
+          <div className="grid"><Cards items={shown} ready={ready}>{busy && <CardSkeletons n={8} />}</Cards></div>
           {!busy && !shown.length && <div className="empty"><h3>{only && items.length ? 'None of these ship a Windows download' : 'Nothing matched'}</h3><p>{only && items.length ? 'Load more results, or turn the filter off.' : 'Try fewer words, another spelling or any language.'}</p></div>}
           {!busy && items.length > 0 && items.length < Math.min(total, 1000) && <div className="center"><Button onClick={() => setPage((p) => p + 1)}>Show more</Button></div>}
         </>

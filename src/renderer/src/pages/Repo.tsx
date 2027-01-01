@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ChevronLeft, ChevronRight, Download as DownloadIcon, ExternalLink, FileText, Folder, FolderOpen, Hammer, Play, ShieldCheck, SlidersHorizontal, Star, TriangleAlert } from 'lucide-react'
 import hljs from 'highlight.js/lib/common'
 import type { Release, RepoSummary, TreeEntry } from '../../../shared/types'
-import { act, ago, api, bytes, compact, day, go, left, toast, useApp, useLoad } from '../store'
+import { act, ago, api, bytes, compact, day, go, left, newer, toast, useApp, useInstalled, useLoad } from '../store'
 import { Bar, Button, Cover, Problem, Select, Tabs } from '../ui/bits'
 import { Html, Markdown, render } from '../ui/Markdown'
 import { isSelf } from '../../../shared/config'
@@ -54,7 +54,8 @@ export function Repo({ repo, summary, tab: first }: { repo: string; summary?: Re
 }
 
 function InstallBox({ r, releases, failed, onOptions, onAll }: { r: RepoSummary; releases: Release[] | null; failed: boolean; onOptions: (r: Release) => void; onAll: () => void }) {
-  const app = useApp((a) => a.library).find((a) => a.repo.toLowerCase() === r.fullName.toLowerCase())
+  const app = useApp((a) => a.library).find((a) => !a.missing && a.repo.toLowerCase() === r.fullName.toLowerCase())
+  const here = useInstalled([r])[r.fullName], copy = app ? undefined : here
   const dl = useApp((a) => a.downloads).find((d) => d.repo === r.fullName && ['queued', 'downloading', 'verifying', 'scanning', 'installing'].includes(d.status))
   const pre = useApp((a) => a.settings.includePrerelease)
   const best = releases?.find((x) => x.recommendedId && (pre || !x.prerelease)) ?? releases?.find((x) => x.recommendedId)
@@ -72,15 +73,18 @@ function InstallBox({ r, releases, failed, onOptions, onAll }: { r: RepoSummary;
       {app && active && <><strong>{active.tag} is installed</strong>
         <Button kind="primary" size="big" icon={<Play />} disabled={app.running} onClick={() => act('lib:launch', app.id)}>{app.running ? 'Running' : 'Open'}</Button>
         <Button onClick={() => go({ page: 'library', app: app.id })}>Show in library</Button></>}
+      {copy && <>{copy.sure ? <strong>{copy.version ? `Version ${copy.version} is installed` : 'Already installed'}</strong> : <strong>You may already have this</strong>}
+        {!copy.sure && <p className="muted">{copy.name}{copy.version ? ` ${copy.version}` : ''} is on this PC. The name matches, but it could be a different app.</p>}
+        {copy.exe && <Button kind={copy.sure ? 'primary' : 'plain'} size="big" icon={<Play />} title={copy.exe} onClick={() => act('pc:open', { fullName: r.fullName, homepage: r.homepage })}>Open</Button>}</>}
       {best && asset && (!active || active.tag !== best.tag) && <>
         <div className="split">
-          <Button kind={app ? 'plain' : 'primary'} size="big" icon={<DownloadIcon />} onClick={() => startInstall(r, best, asset)}>{app ? `Get ${best.tag}` : 'Install'}</Button>
-          <Button kind={app ? 'plain' : 'primary'} size="big" icon={<SlidersHorizontal />} aria-label="Install options" title="Choose the file and folder" onClick={() => onOptions(best)} />
+          <Button kind={app || copy?.sure ? 'plain' : 'primary'} size="big" icon={<DownloadIcon />} onClick={() => startInstall(r, best, asset)}>{app || (copy?.sure && copy.version && newer(best.tag, copy.version)) ? `Get ${best.tag}` : copy?.sure ? 'Install again' : 'Install'}</Button>
+          <Button kind={app || copy?.sure ? 'plain' : 'primary'} size="big" icon={<SlidersHorizontal />} aria-label="Install options" title="Choose the file and folder" onClick={() => onOptions(best)} />
         </div>
         <p className="muted"><span className="break">{asset.name}</span><br />{best.tag}, {bytes(asset.size)}, {day(best.publishedAt)}</p>
         {asset.sha256 && <p className="muted verified"><ShieldCheck />Checked against GitHub’s fingerprint</p>}</>}
-      {releases && !best && !app && <><strong>No Windows download</strong><p className="muted">{releases.length ? 'Its releases have no EXE, MSI or Windows ZIP. You can still get the other files, or build it yourself.' : 'This project has not published a release. You can build it from source.'}</p>{releases.length > 0 && <Button onClick={onAll}>See release files</Button>}</>}
-      {!releases && !failed && !app && <><strong>Looking for downloads</strong><Bar v={1} busy /></>}
+      {releases && !best && !app && !copy?.sure && <><strong>No Windows download</strong><p className="muted">{releases.length ? 'Its releases have no EXE, MSI or Windows ZIP. You can still get the other files, or build it yourself.' : 'This project has not published a release. You can build it from source.'}</p>{releases.length > 0 && <Button onClick={onAll}>See release files</Button>}</>}
+      {!releases && !failed && !app && !copy && <><strong>Looking for downloads</strong><Bar v={1} busy /></>}
       {failed && !app && <><strong>Releases didn’t load</strong><Button onClick={onAll}>See why</Button></>}
     </div>
   )

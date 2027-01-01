@@ -28,7 +28,9 @@ export function list(): LibraryApp[] {
       latestTag: a.latest_tag, latestPublishedAt: a.latest_published_at, checkedAt: a.checked_at, updatePolicy: a.update_policy,
       // Someone who rolled back already has the newer version, so it isn't offered again.
       updateAvailable: !!(a.latest_tag && active && !vs.some((v) => v.tag === a.latest_tag) && a.latest_published_at > active.publishedAt),
-      running: running.has(a.id), moving: moving.has(a.id), versions: vs
+      running: running.has(a.id), moving: moving.has(a.id), versions: vs,
+      // Removed outside Repowharf, for example in Windows Settings.
+      missing: !!(active?.exe || active?.dir) && !moving.has(a.id) && !existsSync(active.exe || active.dir)
     }
   })
 }
@@ -129,7 +131,7 @@ async function installPortable(d: Download, root: string, file: string, zip: boo
   return { installed: true, appId, note: programs.length ? null : 'No Windows program was found inside. Open its folder to look, or choose the program yourself.' }
 }
 
-export interface Uninstall { key: string; version: string; name: string; location: string; icon: string; command: string }
+export interface Uninstall { key: string; version: string; publisher: string; urls: string[]; name: string; location: string; icon: string; command: string }
 export async function uninstallEntries(): Promise<Map<string, Uninstall>> {
   const out = new Map<string, Uninstall>()
   if (!isWindows) return out
@@ -137,12 +139,14 @@ export async function uninstallEntries(): Promise<Map<string, Uninstall>> {
   for (const k of [`HKCU\\${base}`, `HKLM\\${base}`, `HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall`]) {
     let cur: Uninstall | null = null
     for (const line of ((await capture(sys.reg, ['query', k, '/s'])) ?? '').split(/\r?\n/)) {
-      if (/^HKEY_/.test(line)) { cur = { key: line.trim(), version: '', name: '', location: '', icon: '', command: '' }; out.set(cur.key, cur); continue }
+      if (/^HKEY_/.test(line)) { cur = { key: line.trim(), version: '', publisher: '', urls: [], name: '', location: '', icon: '', command: '' }; out.set(cur.key, cur); continue }
       const m = /^\s+(\w+)\s+REG_(?:EXPAND_)?SZ\s+(.*)$/.exec(line)
       if (!m || !cur) continue
       const v = m[2].trim().replace(/%([^%]+)%/g, (s, n) => process.env[n] ?? s)
       if (m[1] === 'DisplayName') cur.name = v
       else if (m[1] === 'DisplayVersion') cur.version = v
+      else if (m[1] === 'Publisher') cur.publisher = v
+      else if (/^(URLInfoAbout|URLUpdateInfo|HelpLink)$/.test(m[1])) cur.urls.push(v)
       else if (m[1] === 'InstallLocation') cur.location = v.replace(/"/g, '')
       else if (m[1] === 'DisplayIcon') cur.icon = v.replace(/"/g, '').replace(/,-?\d+$/, '')
       else if (m[1] === 'UninstallString') cur.command = v

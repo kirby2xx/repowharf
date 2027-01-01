@@ -1,0 +1,21 @@
+// node --experimental-strip-types test/installed.test.mjs
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+registerHooks({ resolve: (s, c, n) => n(s.startsWith('./') && !/\.\w+$/.test(s) ? `${s}.ts` : s, c) })
+const { matchApp, plainName } = await import('../src/shared/installed.ts')
+const app = (name, publisher = '', ...urls) => ({ name, publisher, urls }), is = (want, repo, a, homepage = null) => assert.equal(matchApp({ fullName: repo, homepage }, a), want, `${repo} / ${a.name}`)
+is(2, 'ShareX/ShareX', app('ShareX', 'ShareX Team', 'https://getsharex.com'))
+is(1, 'someone/ShareX', app('ShareX', 'ShareX Team', 'https://getsharex.com'))
+is(2, 'obsproject/obs-studio', app('OBS Studio', 'OBS Project', 'https://obsproject.com'), 'https://obsproject.com')
+is(2, 'notepad-plus-plus/notepad-plus-plus', app('Notepad++ (64-bit x64)', 'Notepad++ Team', 'https://notepad-plus-plus.org/'), 'https://notepad-plus-plus.org/')
+is(2, 'kirby2xx/vault-player', app('Vault Player 1.18.0', ''))
+is(2, 'kirby2xx/Tandem', app('Tandem'))
+is(1, 'other/Tandem', app('Tandem'))
+is(0, 'copycat/rustdesk', app('RustDesk', 'x', 'https://github.com/rustdesk/rustdesk'))
+is(2, 'rustdesk/rustdesk', app('RustDesk', 'x', 'https://github.com/rustdesk/rustdesk'))
+is(2, 'PCSX2/pcsx2', app('PCSX2 2.3.45'))
+is(0, 'a/go', app('Go', 'x'))
+is(0, 'microsoft/terminal', app('Microsoft Edge', 'Microsoft Corporation'))
+is(1, 'x/player', app('Player', 'Microsoft', 'https://microsoft.com'), 'https://microsoft.com')
+assert.equal(plainName('7-Zip 24.08 (x64)'), '7zip'); assert.equal(plainName('Python 3.13.1 (64-bit)'), 'python'); assert.equal(plainName('VLC media player'), 'vlcmediaplayer'); assert.equal(plainName('Left 4 Dead 2'), 'left4dead2')
+console.log('installed: ok')

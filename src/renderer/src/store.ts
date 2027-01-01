@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { Api, AppState, Events, RepoSummary, Result } from '../../shared/types'
+import type { Wanted } from '../../shared/installed'
+import type { Api, AppState, Events, InstalledCopy, RepoSummary, Result } from '../../shared/types'
 
 declare global {
   interface Window { hub: { invoke(c: string, ...a: unknown[]): Promise<Result<unknown>>; on(f: (n: string, p: never) => void): () => void } }
@@ -85,6 +86,28 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>): { data: 
   }, [key, turn])
   const current = s.key === key
   return { data: current ? s.data : null, error: current ? s.error : null, loading: key !== null && (!current || (!s.data && !s.error)), retry: useCallback(() => setTurn((x) => x + 1), []) }
+}
+
+/** Which of these projects are already on this PC. Looks again after installs and whenever the window comes back into focus. */
+export function useInstalled(repos: Wanted[]): Record<string, InstalledCopy> {
+  const [found, setFound] = useState<Record<string, InstalledCopy>>({})
+  const [turn, setTurn] = useState(0)
+  const changes = useApp((a) => a.library.map((x) => `${x.id}.${x.activeVersion}.${x.missing}`).join() + a.downloads.filter((d) => d.status === 'done').length)
+  const names = repos.map((r) => r.fullName).join()
+  useEffect(() => { const f = () => setTurn((t) => t + 1); addEventListener('focus', f); return () => removeEventListener('focus', f) }, [])
+  useEffect(() => {
+    if (!repos.length) return
+    let live = true
+    api('pc:installed', repos.map((r) => ({ fullName: r.fullName, homepage: r.homepage }))).then((x) => live && setFound(x), () => {})
+    return () => { live = false }
+  }, [names, changes, turn]) // eslint-disable-line react-hooks/exhaustive-deps
+  return found
+}
+/** True when version text `a` is higher than `b`. */
+export function newer(a: string, b: string): boolean {
+  const n = (s: string) => (/\d+(\.\d+)*/.exec(s)?.[0] ?? '').split('.').map(Number), x = n(a), y = n(b)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
+  return false
 }
 
 export const compact = (v: number) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v)

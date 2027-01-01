@@ -21,6 +21,7 @@ A launcher and download manager for GitHub projects, for Windows 10 and 11 (64-b
 | `src/main/library.ts` | Installing, versions, opening, uninstalling |
 | `src/main/builds.ts` | Build assistant |
 | `src/main/self.ts` | Updating Repowharf itself |
+| `src/main/installed.ts`, `src/shared/installed.ts` | Finding apps that are already on this PC |
 | `src/main/developer.ts` | The developer's own tab. Change whose apps it shows in `src/shared/config.ts` |
 | `src/main/bus.ts` | `ask()`, which every launch, installer, uninstaller and build waits for |
 | `src/renderer/src` | The React interface |

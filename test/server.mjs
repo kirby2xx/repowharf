@@ -29,9 +29,14 @@ export const server = http.createServer(async (req, res) => {
       const r = (name, x = {}) => ({ ...tiny, id: name.length + 500, name, full_name: `kirby2xx/${name}`, owner: { login: 'kirby2xx', avatar_url: '' }, html_url: `https://github.com/kirby2xx/${name}`, description: null, ...x })
       return json([r('repowharf'), r('Tandem'), r('slipway'), r('vault-player', { description: 'Vault Player updates' }), r('a-fork', { fork: true }), ...(p === '/user/repos' ? [r('TouchLink', { private: true })] : [])])
     }
+    const dir = /^\/repos\/kirby2xx\/([\w-]+)\/contents\/(downloads?)$/.exec(p)
+    if (dir) {
+      if (dir[1] !== 'Tandem' || dir[2] !== 'download') return json({ message: 'Not Found' }, 404)
+      return json([{ type: 'file', name: 'Tandem-2.1.0.exe', size: 9500160, sha: 'cfb178665ce02553fac63ded986eb05bfa59f8c1' }, { type: 'file', name: 'Tandem-Setup.exe', size: 3400927, sha: '7358c868282e77f268e39aec2e6bcfa6be7dafa3' }, { type: 'file', name: 'latest.json', size: 135, sha: 'a37aae24f1dae8bb43c2c9be5b58fb387ba9620b' }])
+    }
     const own = /^\/repos\/kirby2xx\/([\w-]+)\/(readme|releases)$/.exec(p)
     if (own && own[2] === 'readme') { const x = await fetch(`https://raw.githubusercontent.com/kirby2xx/${own[1]}/main/README.md`); return json({ path: 'README.md', content: Buffer.from(await x.text()).toString('base64') }) }
-    if (own) return json(own[1] === 'vault-player' ? [{ ...release('16.1.0'), tag_name: 'v1.18.0', name: 'Vault Player 1.18.0', assets: [asset('1', 'Vault-Player-Setup-1.18.0.exe')] }] : own[1] === 'Tandem' ? [{ ...release('16.1.0'), tag_name: 'Tandem', assets: [asset('1', 'Tandem.Setup.exe')] }] : own[1] === 'repowharf' ? [{ ...release('17.0.0'), tag_name: 'v1.2.0', assets: [asset('1', 'Repowharf-Setup-1.2.0.exe')] }] : [])
+    if (own) return json(own[1] === 'vault-player' ? [{ ...release('16.1.0'), tag_name: 'v1.18.0', name: 'Vault Player 1.18.0', assets: [asset('1', 'Vault-Player-Setup-1.18.0.exe')] }] : own[1] === 'Tandem' ? [{ ...release('16.1.0'), tag_name: 'Tandem', name: 'Tandem', assets: [asset('1', 'Tandem.Setup.exe')] }] : own[1] === 'repowharf' ? [{ ...release('17.0.0'), tag_name: 'v1.2.0', assets: [asset('1', 'Repowharf-Setup-1.2.0.exe')] }] : [])
     if (p === '/repos/test-owner/hello-build') return json(tiny)
     if (p.startsWith('/repos/test-owner/hello-build/zipball/')) return res.end(readFileSync(join(import.meta.dirname, 'hello.zip')))
     if (p.startsWith('/repos/test-owner/limited')) { res.writeHead(403, { 'x-ratelimit-limit': 60, 'x-ratelimit-remaining': 0, 'x-ratelimit-reset': Math.floor(Date.now() / 1000) + 600 }); return res.end('{"message":"API rate limit exceeded"}') }

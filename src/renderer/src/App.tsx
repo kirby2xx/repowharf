@@ -80,9 +80,9 @@ function TitleBar() {
 const Logo = () => <svg className="logo" viewBox="0 0 24 24" aria-label="Repowharf"><rect width="24" height="24" rx="7" fill="#8f6bff" /><path d="M12 4.6v6.2" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/><path d="M6 11.6v2.7a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-2.7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" fill="none"/><circle cx="12" cy="12.2" r="2.3" fill="#15121e" stroke="#fff" strokeWidth="1.8"/></svg>
 
 function Sidebar({ route }: { route: Route }) {
-  const small = useApp((a) => a.settings.sidebarCollapsed), apps = useApp((a) => a.library), downloads = useApp((a) => a.downloads), builds = useApp((a) => a.builds)
+  const small = useApp((a) => a.settings.sidebarCollapsed), apps = useApp((a) => a.library), downloads = useApp((a) => a.downloads), builds = useApp((a) => a.builds), fleet = useApp((a) => a.fleet)
   const count: Partial<Record<Route['page'], number>> = {
-    downloads: downloads.filter((d) => d.status !== 'done' && d.status !== 'failed').length, library: apps.filter((a) => a.updateAvailable).length, build: builds.filter((b) => b.status === 'running').length
+    downloads: downloads.filter((d) => d.status !== 'done' && d.status !== 'failed').length, library: apps.filter((a) => a.updateAvailable).length, developer: fleet.apps.filter((a) => a.update).length, build: builds.filter((b) => b.status === 'running').length
   }
   const page = route.page === 'repo' ? 'discover' : route.page
   return (
@@ -140,14 +140,14 @@ function Dock() {
 function Approvals() {
   const list = useApp((a) => a.approvals)
   const r = list[0]
-  const answer = (ok: boolean) => r && act('approval:answer', r.id, ok)
+  const answer = (ok: boolean, alt = false) => r && act('approval:answer', r.id, ok, alt)
   return (
     <Modal open={!!r} onClose={() => answer(false)} label={r?.title ?? ''} wide>
       {r && <div key={r.id}>
         <div className={`ask ${r.kind}`}><ShieldQuestion /><div><h2>{r.title}</h2><p>{r.body}</p></div></div>
         {r.commands && <pre className="commands">{r.commands.join('\n')}</pre>}
         <dl className="ask-facts">{r.facts.map((f, i) => <div key={i}><dt>{f.label}</dt><dd className={`${f.tone ?? ''} ${f.mono ? 'mono' : ''}`}>{f.value}</dd></div>)}</dl>
-        <div className="modal-foot"><Button data-autofocus onClick={() => answer(false)}>Cancel</Button><Button kind={r.kind === 'uninstall' || r.kind === 'flagged' ? 'danger' : 'primary'} onClick={() => answer(true)}>{r.confirm}</Button></div>
+        <div className="modal-foot"><Button data-autofocus onClick={() => answer(false)}>Cancel</Button>{r.alt && <Button onClick={() => answer(true, true)}>{r.alt}</Button>}<Button kind={r.kind === 'uninstall' || r.kind === 'flagged' ? 'danger' : 'primary'} onClick={() => answer(true)}>{r.confirm}</Button></div>
       </div>}
     </Modal>
   )

@@ -14,12 +14,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: node --experimental-strip-types test/installed.test.mjs
+      - run: node --experimental-strip-types test/installed.test.mjs && node --experimental-strip-types test/version.test.mjs
       - run: npm run dist
       - name: Self-test the packaged app on Windows
         run: |
           export HUB_SELF_TEST_OUT="$(cygpath -w "$RUNNER_TEMP")"
-          code=0; timeout 180 "release/win-unpacked/Repowharf.exe" --self-test || code=$?
+          # An older release of one of the apps, to try a real update on
+          curl -fsSL -o "$RUNNER_TEMP/old-setup.exe" https://github.com/kirby2xx/Tandem/releases/download/v1.6.0/Tandem-Setup.exe
+          export HUB_SELF_TEST_OLD="$(cygpath -w "$RUNNER_TEMP/old-setup.exe")"
+          code=0; timeout 420 "release/win-unpacked/Repowharf.exe" --self-test || code=$?
           cat "$RUNNER_TEMP/self-test.txt"; exit $code
       - if: always()
         uses: actions/upload-artifact@v4

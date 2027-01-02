@@ -19,13 +19,13 @@ if (!app.requestSingleInstanceLock()) app.quit()
 else void app.whenReady().then(main)
 
 async function main(): Promise<void> {
-  const [{ db: _db, getSettings, setSettings, getSecret, setSecret }, bus, gh, auth, dl, lib, upd, builds, self, dev, pc] = await Promise.all([
-    import('./db'), import('./bus'), import('./github'), import('./auth'), import('./downloads'), import('./library'), import('./updates'), import('./builds'), import('./self'), import('./developer'), import('./installed')])
+  const [{ db: _db, getSettings, setSettings, getSecret, setSecret }, bus, gh, auth, dl, lib, upd, builds, self, pc, fl] = await Promise.all([
+    import('./db'), import('./bus'), import('./github'), import('./auth'), import('./downloads'), import('./library'), import('./updates'), import('./builds'), import('./self'), import('./installed'), import('./fleet')])
   app.setAppUserModelId('app.githubhub.desktop')
-  auth.restore(); dl.restoreDownloads(); builds.restoreBuilds()
+  auth.restore(); dl.restoreDownloads(); builds.restoreBuilds(); fl.restoreFleet()
 
   const state = (): AppState => ({
-    selfUpdate: self.selfUpdate(),
+    selfUpdate: self.selfUpdate(), fleet: fl.fleet(),
     settings: getSettings(), account: auth.getAccount(), hasVtKey: !!getSecret('virustotal'), library: lib.list(), downloads: dl.listDownloads(),
     builds: builds.listBuilds(), approvals: bus.approvals(), rate: gh.rate, version: app.getVersion(), platform: process.platform
   })
@@ -39,7 +39,7 @@ async function main(): Promise<void> {
     'self:check': () => self.checkSelf(), 'self:download': self.downloadSelf, 'self:install': self.installSelf,
     'gh:search': gh.search, 'gh:repo': gh.repo, 'gh:releases': (r) => gh.releases(r), 'gh:readme': gh.readme, 'gh:refs': gh.refs,
     'gh:tree': gh.tree, 'gh:file': gh.file, 'gh:windowsReady': gh.windowsReady, 'gh:mine': gh.mine, 'gh:isStarred': gh.isStarred, 'gh:setStarred': gh.setStarred,
-    'dev:apps': dev.developerApps, 'pc:installed': pc.installedCopies, 'pc:open': pc.openInstalled,
+    'fleet:open': fl.openFleet, 'fleet:check': () => fl.checkFleet(true), 'fleet:look': fl.look, 'fleet:update': fl.updateFleet, 'fleet:install': fl.installFleet, 'pc:installed': pc.installedCopies, 'pc:open': pc.openInstalled,
     'auth:token': auth.signInWithToken, 'auth:cli': auth.signInWithCli, 'auth:deviceStart': auth.startDevice, 'auth:deviceCancel': auth.cancelDevice, 'auth:signOut': auth.signOut,
     'dl:start': dl.start, 'dl:pause': dl.pause, 'dl:resume': dl.resume, 'dl:remove': dl.remove, 'dl:reveal': dl.revealDownload,
     'dl:install': dl.installNow, 'dl:vtUpload': dl.vtUpload, 'dl:clearFinished': dl.clearFinished,
@@ -113,4 +113,5 @@ async function main(): Promise<void> {
   if (testing) return (await import('./selftest')).selfTest(win)
   upd.schedule()
   self.scheduleSelf()
+  fl.scheduleFleet()
 }

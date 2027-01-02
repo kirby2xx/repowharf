@@ -22,6 +22,9 @@ export const exists = (p: string) => stat(p).then(() => true, () => false)
 export async function hashInto(hash: Hash, file: string): Promise<void> {
   for await (const c of createReadStream(file)) hash.update(c as Buffer)
 }
+/** Git's fingerprint for a file, as GitHub lists it: SHA-1 over a short header and the contents. */
+export const gitBlob = (size: number) => createHash('sha1').update(`blob ${size}\0`)
+
 export async function sha256(file: string): Promise<string> {
   const h = createHash('sha256')
   await hashInto(h, file)

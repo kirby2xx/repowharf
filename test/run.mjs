@@ -94,12 +94,16 @@ await step('deleting the version in use switches to the other one', async () => 
   await w.locator('.apps button').first().click(); await w.getByRole('button', { name: `Delete ${cur.tag}` }).click(); await w.locator('.ask').waitFor(); await w.locator('.modal').getByRole('button', { name: 'Delete' }).click()
   await w.getByRole('button', { name: 'Delete for good' }).click() // /dev/shm has no Recycle Bin
   await until(async () => (await st()).library[0].versions.length === 1); assert.equal((await st()).library[0].activeVersion, rest.id); assert.equal(existsSync(cur.dir), false); assert.ok(existsSync(rest.dir)); await shot('versions-after') })
-await step('developer tab lists the right projects and buttons', async () => {
-  await nav('By kirby2xx'); await w.locator('.grid.dev .card-name').nth(3).waitFor(); await w.waitForTimeout(1500); await shot('developer')
-  const cards = await w.locator('.grid.dev .card').allInnerTexts(); assert.equal(cards.length, 4, cards.join()); const c = (n) => cards.find((x) => x.includes(n))
-  assert.match(c('Repowharf'), /using it now/); assert.doesNotMatch(c('Repowharf'), /Install/); assert.match(c('Tandem'), /One home screen[\s\S]*Install/); assert.match(c('Slipway'), /No Windows download yet/); assert.doesNotMatch(c('Slipway'), /Install/); assert.match(c('Vault Player'), /v1\.18\.0[\s\S]*Install/)
-  const repo = (await invoke('dev:apps')).data.find((x) => x.name === 'repowharf'), rel = (await invoke('gh:releases', repo.fullName)).data[0]
-  const r = await invoke('dl:start', { repo, tag: rel.tag, publishedAt: rel.publishedAt, asset: rel.assets[0], action: 'install', exeMode: 'auto' }); assert.equal(r.ok, false); assert.match(r.error, /already using/) })
+await step('developer tab: newest version from a release or the download folder', async () => {
+  await nav('By kirby2xx'); await until(async () => { const f = (await st()).fleet; return f.checkedAt && !f.checking }); await shot('developer')
+  const apps = (await st()).fleet.apps, a = (n) => apps.find((x) => x.repo.name === n); assert.equal(apps.length, 4); assert.equal((await st()).fleet.error, null)
+  assert.equal(a('Tandem').file.version, '2.1.0'); assert.equal(a('Tandem').file.name, 'Tandem-Setup.exe'); assert.ok(a('Tandem').file.blob)
+  assert.equal(a('vault-player').file.version, '1.18.0'); assert.equal(a('slipway').file, null); assert.equal(a('repowharf').self, true); assert.ok(apps.every((x) => !x.update))
+  const cards = await w.locator('.grid.dev .card').allInnerTexts(), c = (n) => cards.find((x) => x.includes(n)); assert.match(c('Repowharf'), /using it now/); assert.match(c('Slipway'), /once it has a Setup/); assert.doesNotMatch(c('Slipway'), /Install/); assert.match(c('Vault Player'), /1\.18\.0[\s\S]*Install/)
+  const before = log.length; await invoke('fleet:look'); await invoke('fleet:open'); assert.equal(log.length, before, 'looking again asks GitHub nothing')
+  const r = await invoke('dl:start', { repo: a('repowharf').repo, tag: 'v1', publishedAt: '', asset: { url: 'https://github.com/x', name: 'x.exe' }, action: 'install', exeMode: 'auto' }); assert.match(r.error, /already using/) })
+await step('installing from a download folder checks Git’s fingerprint', async () => {
+  const id = (await invoke('fleet:install', 'kirby2xx/Tandem')).data; await w.locator('.ask').waitFor({ timeout: 60000 }); const d = (await st()).downloads.find((x) => x.id === id); assert.equal(d.verified, true); assert.equal(d.tag, 'v2.1.0'); await w.locator('.modal').getByRole('button', { name: 'Cancel' }).click() })
 await step('sign-in, stars and the Windows filter', async () => {
   await nav('Settings'); await w.getByLabel('Access token').fill('ghp_wrongwrongwrongwrong1234'); await w.locator('form').getByRole('button', { name: 'Sign in' }).click(); await w.getByRole('alert').waitFor(); assert.match(await w.getByRole('alert').innerText(), /did not accept/)
   await w.getByLabel('Access token').fill('ghp_testtesttesttesttest1234'); await w.locator('form').getByRole('button', { name: 'Sign in' }).click(); await w.getByText('Test Person').waitFor()

@@ -103,12 +103,7 @@ export function useInstalled(repos: Wanted[]): Record<string, InstalledCopy> {
   }, [names, changes, turn]) // eslint-disable-line react-hooks/exhaustive-deps
   return found
 }
-/** True when version text `a` is higher than `b`. */
-export function newer(a: string, b: string): boolean {
-  const n = (s: string) => (/\d+(\.\d+)*/.exec(s)?.[0] ?? '').split('.').map(Number), x = n(a), y = n(b)
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
-  return false
-}
+export { newer } from '../../shared/version'
 
 export const compact = (v: number) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v)
 export function bytes(v: number): string {

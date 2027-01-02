@@ -13,11 +13,12 @@ export class UserError extends Error {
 export const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /* Every path that runs a downloaded program, an uninstaller or a build command waits on ask(). */
-const waiting = new Map<string, { req: ApprovalRequest; done: (ok: boolean) => void }>()
+type Choice = 'yes' | 'alt' | 'no'
+const waiting = new Map<string, { req: ApprovalRequest; done: (c: Choice) => void }>()
 export const approvals = () => [...waiting.values()].map((w) => w.req)
 const push = () => emit('state', { approvals: approvals() })
 
-export function ask(req: Omit<ApprovalRequest, 'id'>): Promise<boolean> {
+export function askChoice(req: Omit<ApprovalRequest, 'id'>): Promise<Choice> {
   const id = randomUUID()
   return new Promise((done) => {
     waiting.set(id, { req: { ...req, id }, done })
@@ -26,10 +27,11 @@ export function ask(req: Omit<ApprovalRequest, 'id'>): Promise<boolean> {
     if (w && !w.isFocused()) w.flashFrame(true)
   })
 }
-export function answer(id: string, ok: boolean): void {
+export const ask = async (req: Omit<ApprovalRequest, 'id' | 'alt'>) => (await askChoice(req)) === 'yes'
+export function answer(id: string, ok: boolean, alt?: boolean): void {
   const w = waiting.get(id)
   if (!w) return
   waiting.delete(id)
   push()
-  w.done(ok === true)
+  w.done(ok !== true ? 'no' : alt === true && w.req.alt ? 'alt' : 'yes')
 }

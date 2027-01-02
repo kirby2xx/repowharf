@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { db, getSecret, setSecret } from './db'
 import { isWindows, runInstaller, signature, sys } from './proc'
 import { releases } from './github'
-import { developerApps } from './developer'
+import { answer, approvals } from './bus'
+import { checkFleet, fleet, processes, updateFleet } from './fleet'
 import { forget, installedCopies } from './installed'
 
 /** Started with --self-test by the GitHub build. Checks the packaged app on a real PC and exits with 0 or 1. */
@@ -37,7 +38,34 @@ export async function selfTest(w: BrowserWindow): Promise<void> {
     } finally { rmSync(link, { force: true }); forget() }
   })
   await check('live GitHub API', async () => { const r = await releases('ShareX/ShareX'); const x = r.find((y) => y.recommendedId); return `${r.length} releases, would install ${x?.assets.find((a) => a.id === x.recommendedId)?.name}` }, false)
-  await check('developer tab', async () => { const a = await developerApps(); need(a.length, 'no projects'); return a.map((x) => x.name).join(', ') }, false)
+  await check('developer tab', async () => {
+    await checkFleet(true)
+    need(!fleet().error, fleet().error ?? '')
+    return fleet().apps.map((a) => `${a.repo.name} ${a.file?.version ?? 'none'}${a.file?.blob ? ' (folder)' : ''}${a.error ? ` ERROR ${a.error}` : ''}`).join(', ')
+  }, false)
+  if (isWindows && process.env.HUB_SELF_TEST_OLD) await check('updates an open app, closing and reopening it', async () => {
+    need((await runInstaller(process.env.HUB_SELF_TEST_OLD!, '/S')) === 0, 'the old version did not install')
+    const app1 = () => fleet().apps.find((a) => a.repo.name === 'Tandem')!
+    const isOpen = async () => (await processes()).some((p) => p.path.toLowerCase() === app1().exe?.toLowerCase())
+    await checkFleet(true)
+    need(app1().update, `no update offered: ${JSON.stringify({ have: app1().have, latest: app1().file?.version, error: fleet().error })}`)
+    const from = app1().have
+    await shell.openPath(app1().exe!)
+    for (let i = 0; i < 20 && !(await isOpen()); i++) await new Promise((r) => setTimeout(r, 500))
+    need(await isOpen(), 'the old version did not open')
+    await new Promise((r) => setTimeout(r, 4000))
+    const go = updateFleet([app1().repo.fullName])
+    for (let i = 0; i < 60 && !approvals().length; i++) await new Promise((r) => setTimeout(r, 500))
+    const q = need(approvals()[0], 'it did not ask first') as ReturnType<typeof approvals>[number]
+    need(/close and reopen/.test(q.body), `it did not notice the app was open: ${q.body}`)
+    answer(q.id, true)
+    await go
+    for (let i = 0; i < 240 && app1().step; i++) await new Promise((r) => setTimeout(r, 500))
+    need(!app1().error && !app1().step, app1().error ?? `stuck at ${app1().step}`)
+    for (let i = 0; i < 20 && !(await isOpen()); i++) await new Promise((r) => setTimeout(r, 500))
+    need(await isOpen(), 'it did not reopen')
+    return `${from} to ${app1().have}, reopened`
+  })
   await w.webContents.executeJavaScript("document.querySelectorAll('.nav button')[2].click()")
   await new Promise((r) => setTimeout(r, 6000))
   const to = process.env.HUB_SELF_TEST_OUT ?? app.getPath('temp')

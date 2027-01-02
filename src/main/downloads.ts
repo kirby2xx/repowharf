@@ -6,7 +6,7 @@ import { basename, dirname, join } from 'node:path'
 import { db, getSecret, getSettings } from './db'
 import { ask, emit, message, UserError } from './bus'
 import { checkRepo, headers } from './github'
-import { hashInto, markFromWeb, segment } from './files'
+import { gitBlob, hashInto, markFromWeb, segment } from './files'
 import { appFolder, install, vtFact } from './library'
 import { isSelf } from '../shared/config'
 import * as vt from './virustotal'
@@ -49,7 +49,7 @@ export function start(req: StartDownload): string {
   if (same) { if (same.status === 'paused') resume(same.id); return same.id }
   const d: Download = {
     id: randomUUID(), repo, tag: req.tag, publishedAt: req.publishedAt, assetName: basename(segment(req.asset.name)), url: url.href, private: req.repo.private,
-    expectedSha256: req.asset.sha256, avatarUrl: req.repo.avatarUrl, description: req.repo.description, folder, action: req.action === 'save' ? 'save' : 'install',
+    expectedSha256: req.asset.sha256, expectedBlob: req.asset.blob ?? null, avatarUrl: req.repo.avatarUrl, description: req.repo.description, folder, action: req.action === 'save' ? 'save' : 'install',
     exeMode: req.exeMode, status: 'queued', received: 0, total: req.asset.size, speed: 0, eta: null, sha256: null, verified: false, vt: null,
     error: null, file: null, createdAt: new Date().toISOString(), note: null, hold: !!req.hold
   }
@@ -141,14 +141,16 @@ async function fetchFile(d: Download, ctl: AbortController): Promise<void> {
   set(d, { status: 'verifying', speed: 0, eta: null })
   const sha = hash.digest('hex')
   if (d.received !== d.total) throw new UserError('The download ended early. Try again to resume it.')
-  if (d.expectedSha256 && d.expectedSha256 !== sha) {
+  const blob = d.expectedBlob ? gitBlob(d.total) : null
+  if (blob) await hashInto(blob, part)
+  if ((d.expectedSha256 && d.expectedSha256 !== sha) || (blob && blob.digest('hex') !== d.expectedBlob)) {
     await rm(part, { force: true })
     throw new UserError('The file does not match the fingerprint GitHub published for it, so it was deleted.')
   }
   await rm(final, { force: true })
   await rename(part, final)
   await markFromWeb(final, d.url)
-  set(d, { sha256: sha, verified: !!d.expectedSha256, file: final })
+  set(d, { sha256: sha, verified: !!(d.expectedSha256 || d.expectedBlob), file: final })
 }
 
 async function afterDownload(d: Download): Promise<void> {

@@ -184,10 +184,26 @@ export async function mine(kind: 'starred' | 'owned'): Promise<RepoSummary[]> {
   const path = kind === 'starred' ? '/user/starred?per_page=60' : '/user/repos?per_page=60&sort=pushed&affiliation=owner'
   return (await get<any[]>(path, 2 * MIN)).map(toRepo)
 }
+/** Files in one folder of a repository, or none when it has no such folder. Asked again only after a push. */
+export async function folder(name: string, dir: string, ref: string, pushedAt: string): Promise<{ name: string; size: number; sha: string }[]> {
+  const path = `/repos/${checkRepo(name)}/contents/${encPath(dir)}?ref=${encodeURIComponent(ref)}&pushed=${encodeURIComponent(pushedAt)}`
+  try {
+    const r = await get<any>(path, 24 * 60 * MIN)
+    return Array.isArray(r) ? r.filter((f) => f.type === 'file').map((f) => ({ name: f.name, size: f.size, sha: f.sha })) : []
+  } catch (e) {
+    if (!(e instanceof UserError && e.code === 'missing')) throw e
+    // Remember "no such folder" too, so it isn't asked about on every check.
+    db.prepare('INSERT INTO http_cache VALUES (?, NULL, ?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body, fetched_at = excluded.fetched_at')
+      .run(`${getSecret('github') ? 'auth' : 'anon'}||${path}`, '[]', Date.now())
+    return []
+  }
+}
+export const rawFile = (name: string, path: string, ref: string) => `${API}/repos/${checkRepo(name)}/contents/${encPath(path)}?ref=${encodeURIComponent(ref)}`
+
 /** Someone's own repositories, without forks. `asOwner` uses the signed-in account, which also returns private ones. */
-export async function ownedBy(login: string, asOwner: boolean): Promise<RepoSummary[]> {
+export async function ownedBy(login: string, asOwner: boolean, ttl = 10 * MIN): Promise<RepoSummary[]> {
   const path = asOwner ? '/user/repos?per_page=100&sort=pushed&affiliation=owner' : `/users/${encodeURIComponent(login)}/repos?per_page=100&sort=pushed&type=owner`
-  return (await get<any[]>(path, 10 * MIN)).filter((r) => !r.fork).map(toRepo)
+  return (await get<any[]>(path, ttl)).filter((r) => !r.fork).map(toRepo)
 }
 export async function isStarred(name: string): Promise<boolean> {
   if (!getSecret('github')) return false

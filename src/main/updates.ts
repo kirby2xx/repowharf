@@ -3,6 +3,8 @@ import { db, getSettings } from './db'
 import { releases, repo as fetchRepo } from './github'
 import { get, list, pushLibrary } from './library'
 import { start } from './downloads'
+import { checkFleet, fleet, updateFleet } from './fleet'
+import { DEVELOPER } from '../shared/config'
 import { matchPrevious } from '../shared/assets'
 import { emit, message, UserError } from './bus'
 import type { LibraryApp } from '../shared/types'
@@ -20,17 +22,21 @@ async function startUpdate(a: LibraryApp, hold: boolean): Promise<void> {
   if (!asset) throw new UserError(`${r.tag} has no Windows download.`)
   start({ repo: await fetchRepo(a.repo), tag: r.tag, publishedAt: r.publishedAt, asset, folder: getSettings().libraryFolders.includes(a.folder) ? a.folder : undefined, action: 'install', exeMode: 'auto', hold })
 }
-export const update = (id: number) => startUpdate(get(id), false)
+export const update = (id: number) => { const a = get(id); return ownApp(a.repo) ? updateFleet([fleetName(a.repo)]) : startUpdate(a, false) }
+/** The developer's own apps are looked after by fleet.ts. */
+const ownApp = (repo: string) => repo.toLowerCase().startsWith(`${DEVELOPER.toLowerCase()}/`)
+const fleetName = (repo: string) => fleet().apps.find((a) => a.repo.fullName.toLowerCase() === repo.toLowerCase())?.repo.fullName ?? repo
 
 let checking = false
 export async function check(id?: number): Promise<number> {
   if (checking) return 0
+  if (id && ownApp(get(id).repo)) { await checkFleet(true); if (fleet().error) throw new UserError(fleet().error!); return get(id).updateAvailable ? 1 : 0 }
   checking = true
   const s = getSettings()
   let found = 0
   let failure: unknown = null
   try {
-    for (const a of id ? [get(id)] : list().filter((x) => x.updatePolicy !== 'off')) {
+    for (const a of id ? [get(id)] : list().filter((x) => x.updatePolicy !== 'off' && !ownApp(x.repo))) {
       try {
         const r = await newest(a)
         db.prepare('UPDATE apps SET latest_tag = ?, latest_published_at = ?, checked_at = ? WHERE id = ?').run(r?.tag ?? null, r?.publishedAt ?? null, new Date().toISOString(), a.id)

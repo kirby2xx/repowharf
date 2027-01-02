@@ -11,6 +11,7 @@ export interface ReleaseAsset {
   id: number; name: string; size: number; downloads: number; url: string; apiUrl: string
   /** SHA-256 published by GitHub, when it has one. */
   sha256: string | null
+  blob?: string | null
   kind: AssetKind; arch: 'x64' | 'x86' | 'arm64' | null; windows: boolean; score: number
 }
 export interface Release {
@@ -35,7 +36,7 @@ export interface VtReport {
 }
 export interface Download {
   id: string; repo: string; tag: string; publishedAt: string; assetName: string; url: string; private: boolean
-  expectedSha256: string | null; avatarUrl: string; description: string
+  expectedSha256: string | null; expectedBlob?: string | null; avatarUrl: string; description: string
   folder: string; action: 'install' | 'save'; exeMode: ExeMode
   status: DownloadStatus; received: number; total: number; speed: number; eta: number | null
   sha256: string | null; verified: boolean; vt: VtReport | null; error: string | null
@@ -54,6 +55,16 @@ export interface InstalledCopy {
   /** False when only the name matches, so it could be a different app. */
   sure: boolean
 }
+/** An installer on GitHub, from a release or from a project's download folder. */
+export interface FleetFile {
+  version: string | null; name: string; size: number; url: string; apiUrl: string
+  sha256: string | null; /** Git's own fingerprint, for files kept in the code. */ blob: string | null; publishedAt: string; notes: string
+}
+export interface FleetApp {
+  repo: RepoSummary; file: FleetFile | null; self: boolean; here: boolean; have: string | null; exe: string | null; admin: boolean
+  update: boolean; open: boolean; step: 'queued' | 'downloading' | 'installing' | null; progress: number; error: string | null; done: string | null
+}
+export interface Fleet { apps: FleetApp[]; checking: boolean; checkedAt: string | null; error: string | null }
 export type AppKind = 'portable' | 'installer'
 export interface AppVersion {
   id: number; tag: string; publishedAt: string; assetName: string; dir: string; exe: string | null
@@ -92,6 +103,7 @@ export interface SelfUpdate {
 }
 export interface AppState {
   selfUpdate: SelfUpdate
+  fleet: Fleet
   settings: Settings; account: Account | null; hasVtKey: boolean; library: LibraryApp[]; downloads: Download[]
   builds: Build[]; approvals: ApprovalRequest[]; rate: RateLimit | null; version: string; platform: string
 }
@@ -99,6 +111,8 @@ export interface ApprovalRequest {
   id: string; kind: 'launch' | 'install' | 'build' | 'uninstall' | 'flagged'
   title: string; body: string; confirm: string; facts: { label: string; value: string; tone?: 'good' | 'bad' | 'warn'; mono?: boolean }[]
   commands?: string[]
+  /** A second way to say yes, such as "Skip open apps". */
+  alt?: string
 }
 
 export interface Api {
@@ -116,7 +130,11 @@ export interface Api {
   'gh:file': (repo: string, ref: string, path: string) => FileContent
   'gh:windowsReady': (repos: string[]) => Record<string, boolean>
   'gh:mine': (kind: 'starred' | 'owned') => RepoSummary[]
-  'dev:apps': () => RepoSummary[]
+  'fleet:open': () => void
+  'fleet:check': () => void
+  'fleet:look': () => void
+  'fleet:update': (repos: string[]) => void
+  'fleet:install': (repo: string) => string
   'pc:installed': (repos: Wanted[]) => Record<string, InstalledCopy>
   'pc:open': (repo: Wanted) => void
   'gh:isStarred': (repo: string) => boolean
@@ -158,7 +176,7 @@ export interface Api {
   'set:update': (patch: Partial<Settings>) => void
   'set:pickFolder': (title: string) => string | null
   'set:vtKey': (key: string | null) => void
-  'approval:answer': (id: string, ok: boolean) => void
+  'approval:answer': (id: string, ok: boolean, alt?: boolean) => void
 }
 export interface Events {
   state: Partial<AppState>
